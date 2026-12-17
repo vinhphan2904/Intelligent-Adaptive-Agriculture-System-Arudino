@@ -98,7 +98,7 @@
 // =====================================================
 
 std::vector<String> subcribe = {
-    "Xin chao"
+    "GreenHouse-To-ESP8266"
 };
 
 #define SSID "Tap Hoa"

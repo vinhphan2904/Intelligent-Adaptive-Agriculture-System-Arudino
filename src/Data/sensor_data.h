@@ -2,29 +2,31 @@
 #define SENSOR_H
 
 #include <Arduino.h>
+#include <math.h>
+
 struct SensorData {
     // Temperature and humidity
-    int temperature_inside = 0;
-    int humidity_inside = 0;
+    float temperature_inside = NAN;
+    float humidity_inside = NAN;
 
-    int temperature_outside = 0;
-    int humidity_outside = 0;
+    float temperature_outside = NAN;
+    float humidity_outside = NAN;
 
     // Light
-    int light_lux = 0;
+    float light_lux = NAN;
 
-    // Soil moisture
-    int soil_1 = 0;
-    int soil_2 = 0;
-    int soil_3 = 0;
-    int soil_average = 0;
+    // Soil moisture (raw ADC)
+    int soil_1 = -1;
+    int soil_2 = -1;
+    int soil_3 = -1;
+    float soil_average = NAN;
 
     // Water level
-    int water_raw = 0;
-    int water_percent = 0;
+    int water_raw = -1;
+    float water_percent = NAN;
 
     // Rain
-    int rain_raw = 0;
+    int rain_raw = -1;
     bool raining = false;
 
     friend Print& operator << (Print& out,const SensorData& x){
@@ -74,6 +76,5 @@ struct SensorData {
         return out;
     }
 };
-
 
 #endif
