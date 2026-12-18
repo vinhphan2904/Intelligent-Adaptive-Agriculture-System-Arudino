@@ -36,16 +36,16 @@ void mqttCallback(char* topic, byte* payload, unsigned int length);
 String convertCallback(char* topic,byte* payload,unsigned int length);
 
 // =====================================================
-// LOCK / UNLOCK STATE (dùng chung toàn cục)
+// POWER STATE
+// true = có nguồn (xanh) — chạy auto hoặc manual override
+// false = tắt nguồn (xám) — không chạy gì cả, không override
 // =====================================================
-// device name -> unlocked (true = cho phép điều khiển tay)
-bool isDeviceUnlocked(const String& device);
-void setDeviceUnlocked(const String& device, bool unlocked);
-void lockAllDevices();
+bool isDevicePowered(const String& device);
+void setDevicePowered(const String& device, bool powered);
+void powerAllDevicesOff();
 
-// Manual override value (chỉ có hiệu lực khi device đang unlocked)
+// Manual override (chỉ có hiệu lực khi device đang powered)
 bool hasManualOverride(const String& device);
 bool getManualOverride(const String& device);
-void clearManualOverride(const String& device);
 
 #endif

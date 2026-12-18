@@ -64,7 +64,7 @@
 #define MOTOR_3_EN D7
 
 // DEVICES
-#define PUMP_RAIN D0
+#define PUMP_RAIN 2
 #define PUMP_STORAGE 3
 #define FAN 4
 #define LED 5
@@ -225,9 +225,6 @@ static unsigned long lastTime_window = 0;
 void initHardware(TIMEMODULE &time,DAILY_LIGHT &light) {
 
     Serial.begin(9600);
-
-    pinMode(D0, OUTPUT);
-    digitalWrite(D0, LOW);
 
     time.begin();
     light.reset();
@@ -403,9 +400,9 @@ void applyOutputs(DeviceStatus &status) {
     // PUMP RAIN
     // -------------------------------------------------
 
-    digitalWrite(
-        PUMP_RAIN,
-        status.pump_rain ? HIGH : LOW
+    pcf_2.write(
+        PUMP_STORAGE,
+        status.pump_rain ? LOW : HIGH
     );
 
 

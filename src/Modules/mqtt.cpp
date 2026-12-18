@@ -2,19 +2,18 @@
 #include <ArduinoJson.h>
 
 // =====================================================
-// LOCK / UNLOCK STATE
+// POWER STATE
 // =====================================================
 static const char* ALL_DEVICES[] = {
     "fan", "pump", "led", "misting", "window"
 };
 
 struct DeviceState {
-    bool unlocked;
+    bool powered;
     bool hasOverride;
     bool overrideStatus;
 };
 
-// Map đơn giản: 5 thiết bị cố định
 static DeviceState deviceStates[5] = {
     { false, false, false },  // fan
     { false, false, false },  // pump
@@ -30,24 +29,25 @@ static int deviceIndex(const String& device) {
     return -1;
 }
 
-bool isDeviceUnlocked(const String& device) {
+bool isDevicePowered(const String& device) {
     int idx = deviceIndex(device);
     if (idx < 0) return false;
-    return deviceStates[idx].unlocked;
+    return deviceStates[idx].powered;
 }
 
-void setDeviceUnlocked(const String& device, bool unlocked) {
+void setDevicePowered(const String& device, bool powered) {
     int idx = deviceIndex(device);
     if (idx < 0) return;
-    deviceStates[idx].unlocked = unlocked;
-    if (!unlocked) {
+    deviceStates[idx].powered = powered;
+    // Tắt nguồn → xoá override (chỉ khi bật lại mới nhận override mới)
+    if (!powered) {
         deviceStates[idx].hasOverride = false;
     }
 }
 
-void lockAllDevices() {
+void powerAllDevicesOff() {
     for (int i = 0; i < 5; i++) {
-        deviceStates[i].unlocked = false;
+        deviceStates[i].powered = false;
         deviceStates[i].hasOverride = false;
     }
 }
@@ -64,12 +64,6 @@ bool getManualOverride(const String& device) {
     return deviceStates[idx].overrideStatus;
 }
 
-void clearManualOverride(const String& device) {
-    int idx = deviceIndex(device);
-    if (idx < 0) return;
-    deviceStates[idx].hasOverride = false;
-}
-
 static void setManualOverride(const String& device, bool status) {
     int idx = deviceIndex(device);
     if (idx < 0) return;
@@ -78,7 +72,7 @@ static void setManualOverride(const String& device, bool status) {
 }
 
 // =====================================================
-// CALLBACK XỬ LÝ LỆNH TỪ WEB
+// CALLBACK
 // =====================================================
 void mqttCallback(char* topic, byte* payload, unsigned int length) {
     String message = convertCallback(topic, payload, length);
@@ -97,35 +91,34 @@ void mqttCallback(char* topic, byte* payload, unsigned int length) {
 
     String type = doc["type"] | "";
 
-    if (type == "unlock") {
+    if (type == "power_on") {
         String device = doc["device"] | "";
-        setDeviceUnlocked(device, true);
-        Serial.print("Unlock: ");
+        setDevicePowered(device, true);
+        Serial.print("Power ON: ");
         Serial.println(device);
     }
-    else if (type == "lock") {
+    else if (type == "power_off") {
         String device = doc["device"] | "";
-        setDeviceUnlocked(device, false);
-        Serial.print("Lock: ");
+        setDevicePowered(device, false);
+        Serial.print("Power OFF: ");
         Serial.println(device);
     }
-    else if (type == "lock_all") {
-        lockAllDevices();
-        Serial.println("Lock all devices");
+    else if (type == "power_all_off") {
+        powerAllDevicesOff();
+        Serial.println("Power ALL OFF");
     }
     else if (type == "device_control") {
         String device = doc["device"] | "";
         bool status = doc["status"] | false;
 
-        // Chỉ cho phép nếu đang unlock
-        if (isDeviceUnlocked(device)) {
+        if (isDevicePowered(device)) {
             setManualOverride(device, status);
             Serial.print("Manual override ");
             Serial.print(device);
             Serial.print(" = ");
             Serial.println(status ? "ON" : "OFF");
         } else {
-            Serial.print("Device locked, ignore: ");
+            Serial.print("Device unpowered, ignore: ");
             Serial.println(device);
         }
     }
@@ -158,25 +151,19 @@ bool MQTTMODULE::begin(){
 
 bool MQTTMODULE::setupWiFi(){
     Serial.print("Connecting to WiFi");
-
     WiFi.setAutoReconnect(true);
     WiFi.begin(this->SSID, this->PassWord);
-
     unsigned long start = millis();
-
     while(WiFi.status() != WL_CONNECTED){
         if(millis() - start >= 15000){
             Serial.println("\nWiFi connection failed!");
             return false;
         }
-
         Serial.print(".");
         delay(500);
     }
-
     Serial.println("\nConnected WiFi");
     Serial.println(WiFi.localIP());
-
     return true;
 }
 
@@ -185,13 +172,11 @@ void MQTTMODULE::loop(){
         connected = false;
         return;
     }
-
     if(!mqttClient.connected()){
         connected = false;
         reconnectMqttClient();
         return;
     }
-
     connected = true;
     mqttClient.loop();
 }

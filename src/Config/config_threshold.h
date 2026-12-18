@@ -15,8 +15,8 @@
 
 // Giả định ADC cao = đất khô.
 // Bạn sẽ hiệu chỉnh lại sau.
-#define SOIL_DRY_THRESHOLD 650
-#define SOIL_WET_THRESHOLD 550
+#define SOIL_DRY_THRESHOLD 700
+#define SOIL_WET_THRESHOLD 600
 
 // ================= WATER =================
 
