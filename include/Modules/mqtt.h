@@ -48,4 +48,6 @@ void powerAllDevicesOff();
 bool hasManualOverride(const String& device);
 bool getManualOverride(const String& device);
 
+ // Expose cho terminal command
+void setManualOverrideExternal(const String& device, bool status);
 #endif

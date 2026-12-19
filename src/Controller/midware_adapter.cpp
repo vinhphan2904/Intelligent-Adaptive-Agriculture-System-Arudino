@@ -104,7 +104,7 @@ std::vector<String> subcribe = {
 #define SSID "Tap Hoa"
 #define password "taphoa2017"
 
-#define MQTT_Server "192.168.1.16"
+#define MQTT_Server "192.168.1.2"
 #define MQTT_Port 1883
 #define MQTT_Client "GreenHouse"
 
@@ -357,6 +357,15 @@ void readSensors(SensorData &sensor) {
         ? (double)totalSoil / validSoil
         : NAN;
 
+    if (isfinite(sensor.soil_average)) {
+        sensor.soil_percent = constrain(
+            100.0 * (SOIL_DRY_RAW - sensor.soil_average)
+                  / (SOIL_DRY_RAW - SOIL_WET_RAW),
+            0.0, 100.0
+        );
+    } else {
+        sensor.soil_percent = NAN;
+    }
     // WATER LEVEL
 
 // WATER LEVEL
@@ -401,7 +410,7 @@ void applyOutputs(DeviceStatus &status) {
     // -------------------------------------------------
 
     pcf_2.write(
-        PUMP_STORAGE,
+        PUMP_RAIN,
         status.pump_rain ? LOW : HIGH
     );
 
@@ -744,29 +753,36 @@ void reconnectModule() {
 // MQTT PUBLISH
 // =====================================================
 
-void mqtt_publish(String topic, const SensorData& sensor) {
+// =====================================================
+// MQTT PUBLISH
+// =====================================================
+
+void mqtt_publish(String topic, const SensorData& sensor, const DeviceStatus& device) {
 
     JsonDocument doc;
 
     if (topic == "GREENHOUSE") {
-
         doc["DEV_01"] = sensor.temperature_inside;
         doc["DEV_02"] = sensor.humidity_inside;
-        doc["DEV_03"] = sensor.soil_average;
+        doc["DEV_03"] = sensor.soil_percent;
         doc["DEV_04"] = sensor.light_lux;
-
     }
-
     else if (topic == "ENVIRONMENT") {
-
         doc["Độ ẩm không khí"] = sensor.humidity_outside;
         doc["Nhiệt độ"] = sensor.temperature_outside;
-
+    }
+    else if (topic == "WEATHER") {
+        doc["status"] = sensor.raining ? "Mưa" : "Không mưa";
+    }
+    else if (topic == "DEVICE_STATE") {
+        doc["fan"] = device.fan;
+        doc["pump"] = device.pump_rain;
+        doc["led"] = device.led;
+        doc["misting"] = device.mist;
+        doc["window"] = device.window_left || device.window_right;
     }
 
     String message;
-
     serializeJson(doc, message);
-
     MqttClient.publish(topic, message);
 }

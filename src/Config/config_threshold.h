@@ -1,9 +1,7 @@
 #ifndef CONFIG_THRESHOLD_H
 #define CONFIG_THRESHOLD_H
 
-
 // ================= TIMING =================
-
 #define SENSOR_INTERVAL       1000UL
 #define DEVICE_INTERVAL       50UL
 #define RECONNECT_INTERVAL    3000UL
@@ -11,16 +9,18 @@
 #define CURTAIN_MIN_HOLD      10000UL
 #define WINDOW_RAIN_DURATION  1500UL
 #define WINDOW_DURATION       3000UL
-// ================= SOIL =================
 
-// Giả định ADC cao = đất khô.
-// Bạn sẽ hiệu chỉnh lại sau.
-#define SOIL_DRY_THRESHOLD 700
-#define SOIL_WET_THRESHOLD 600
+// ================= SOIL =================
+// ADC cao = đất khô; ADC thấp = đất ướt
+// Đổi raw khớp thực tế đo
+#define SOIL_DRY_RAW 800       // ADC khô
+#define SOIL_WET_RAW 580       // ADC ướt
+
+// Ngưỡng bơm (% độ ẩm — thấp = khô, cao = ướt)
+#define SOIL_DRY_PERCENT 50.0   // ≤ 50% (khô) → BẬT bơm
+#define SOIL_WET_PERCENT 80.0   // ≥ 80% (ướt) → TẮT bơm
 
 // ================= WATER =================
-
-// Giá trị tạm thời, cần hiệu chỉnh theo cảm biến.
 #define WATER_EMPTY_RAW 100
 #define WATER_FULL_RAW  600
 
@@ -30,42 +30,35 @@
 #define WATER_RAIN_MAXIMUM  90.0
 
 // ================= ENVIRONMENT =================
-
-#define FAN_TEMP_ON  24.0
-#define FAN_TEMP_OFF 22.0
+#define FAN_TEMP_ON  29.0
+#define FAN_TEMP_OFF 27.0
 
 #define FAN_HUMIDITY_ON  80.0
 #define FAN_HUMIDITY_OFF 70.0
 
-
-#define MIST_HUMIDITY_ON  65.0
+#define MIST_HUMIDITY_ON  68.0
 #define MIST_HUMIDITY_OFF 75.0
 
+// ================= LED =================
+// Bật LED khi lux trung bình (5h-21h) < LOW
+// Tắt LED khi lux trung bình > HIGH
+// Hysteresis để tránh bật/tắt liên tục
+#define LED_AVG_LUX_LOW   5000.0
+#define LED_AVG_LUX_HIGH  10000.0
 
-#define LED_LUX_ON  500.0
-#define LED_LUX_OFF 600.0
-
-// Mục tiêu thử nghiệm ban đầu, cần hiệu chỉnh theo thực nghiệm
-#define DAILY_LIGHT_TARGET_LUX_HOURS 220000.0
-
-// Giờ kết thúc bổ sung ánh sáng
-#define LED_START_HOUR 17
+// Khung giờ LED hoạt động (5h sáng → 21h tối)
+#define LED_START_HOUR 5
 #define LED_STOP_HOUR 21
-// ================= VENTILATION =================
 
+// ================= VENTILATION =================
 #define OUTSIDE_HUMIDITY_LIMIT 80.0
 
 // ================= CURTAIN =================
-
+// Rèm chỉ dựa vào ánh sáng, không dùng nhiệt độ
 #define CURTAIN_LIGHT_CLOSE  5000.0
 #define CURTAIN_LIGHT_OPEN   2000.0
 
-#define CURTAIN_TEMP_CLOSE 25.0
-#define CURTAIN_TEMP_OPEN  23.0
-
-
 // ================= RAIN_THRESHOLD =================
-
 #define RAIN_THRESHOLD 400
 
 // Motor_1 config

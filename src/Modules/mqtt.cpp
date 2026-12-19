@@ -15,11 +15,11 @@ struct DeviceState {
 };
 
 static DeviceState deviceStates[5] = {
-    { false, false, false },  // fan
-    { false, false, false },  // pump
-    { false, false, false },  // led
-    { false, false, false },  // misting
-    { false, false, false },  // window
+    { true, true, true },  // fan
+    { true, true, true },  // pump
+    { true, true, true },  // led
+    { true, true, true },  // misting
+    { true, true, true },  // window
 };
 
 static int deviceIndex(const String& device) {
@@ -39,7 +39,6 @@ void setDevicePowered(const String& device, bool powered) {
     int idx = deviceIndex(device);
     if (idx < 0) return;
     deviceStates[idx].powered = powered;
-    // Tắt nguồn → xoá override (chỉ khi bật lại mới nhận override mới)
     if (!powered) {
         deviceStates[idx].hasOverride = false;
     }
@@ -138,30 +137,47 @@ MQTTMODULE::MQTTMODULE(const char* SSID,const char* PassWord,const char* ClientI
 }
 
 bool MQTTMODULE::begin(){
+    // ⚠️ QUAN TRỌNG: set server + callback TRƯỚC khi thử WiFi
+    // → dù WiFi ban đầu fail, khi WiFi auto-reconnect sau đó
+    //   thì MQTT vẫn hoạt động được
+    this->mqttClient.setServer(this->mqtt_server, this->mqtt_port);
+    this->mqttClient.setCallback(mqttCallback);
+
     bool connectWifi = this->setupWiFi();
-    if(!connectWifi) return false;
-    if(connectWifi){
-        this->mqttClient.setServer(this->mqtt_server,this->mqtt_port);
-        this->mqttClient.setCallback(mqttCallback);
+
+    if (!connectWifi) {
+        Serial.println("WiFi init failed - will retry in loop");
+        return true;  // Return true để loop tiếp tục
     }
+
     bool connectMqtt = this->setupMqttClient();
-    if(!connectMqtt) return false;
+    if (!connectMqtt) {
+        Serial.println("MQTT init failed - will retry in loop");
+    }
+
     return true;
 }
 
 bool MQTTMODULE::setupWiFi(){
     Serial.print("Connecting to WiFi");
+
+    WiFi.persistent(false);
+    WiFi.mode(WIFI_STA);
     WiFi.setAutoReconnect(true);
     WiFi.begin(this->SSID, this->PassWord);
+
     unsigned long start = millis();
+
+    // Tăng timeout 15s → 30s
     while(WiFi.status() != WL_CONNECTED){
-        if(millis() - start >= 15000){
-            Serial.println("\nWiFi connection failed!");
+        if(millis() - start >= 30000){
+            Serial.println("\nWiFi connection failed! Will retry in loop.");
             return false;
         }
         Serial.print(".");
         delay(500);
     }
+
     Serial.println("\nConnected WiFi");
     Serial.println(WiFi.localIP());
     return true;
@@ -170,13 +186,25 @@ bool MQTTMODULE::setupWiFi(){
 void MQTTMODULE::loop(){
     if(WiFi.status() != WL_CONNECTED){
         connected = false;
+
+        // Manual WiFi retry mỗi 30s
+        static unsigned long lastWiFiRetry = 0;
+        if (millis() - lastWiFiRetry > 30000) {
+            lastWiFiRetry = millis();
+            Serial.println("WiFi lost - retrying...");
+            WiFi.disconnect();
+            delay(100);
+            WiFi.begin(this->SSID, this->PassWord);
+        }
         return;
     }
+
     if(!mqttClient.connected()){
         connected = false;
         reconnectMqttClient();
         return;
     }
+
     connected = true;
     mqttClient.loop();
 }
@@ -209,12 +237,20 @@ bool MQTTMODULE::reconnectMqttClient(){
     return false;
 }
 
+void setManualOverrideExternal(const String& device, bool status) {
+    setManualOverride(device, status);
+}
+
 bool MQTTMODULE::isConnected(){
     return this->connected;
 }
 
 void MQTTMODULE::publish(String topic,String message){
-    this->mqttClient.publish(topic.c_str(),message.c_str());
+    bool result = this->mqttClient.publish(topic.c_str(),message.c_str());
+    if (!result) {
+        Serial.print("Publish failed: ");
+        Serial.println(topic);
+    }
     return;
 }
 
