@@ -15,11 +15,11 @@ struct DeviceState {
 };
 
 static DeviceState deviceStates[5] = {
-    { true, true, true },  // fan
-    { true, true, true },  // pump
-    { true, true, true },  // led
-    { true, true, true },  // misting
-    { true, true, true },  // window
+    { true, false, false },  // fan     — powered, KHÔNG override
+    { true, false, false },  // pump    — powered, KHÔNG override
+    { true, false, false },  // led     — powered, KHÔNG override
+    { true, false, false },  // misting — powered, KHÔNG override
+    { true, false, false },  // window  — powered, KHÔNG override
 };
 
 static int deviceIndex(const String& device) {
@@ -118,6 +118,15 @@ void mqttCallback(char* topic, byte* payload, unsigned int length) {
             Serial.println(status ? "ON" : "OFF");
         } else {
             Serial.print("Device unpowered, ignore: ");
+            Serial.println(device);
+        }
+    }
+    else if (type == "clear_override") {
+        String device = doc["device"] | "";
+        int idx = deviceIndex(device);
+        if (idx >= 0) {
+            deviceStates[idx].hasOverride = false;
+            Serial.print("Clear override: ");
             Serial.println(device);
         }
     }

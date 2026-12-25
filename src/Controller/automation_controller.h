@@ -13,4 +13,9 @@ void automationController(
     TIMEMODULE &time
 );
 
+// Curtain manual override (từ terminal)
+void setCurtainManualOverride(bool value);
+void clearCurtainManualOverride();
+bool hasCurtainManualOverride();
+
 #endif

@@ -46,6 +46,11 @@ void handleSerialCommand() {
         Serial.println("Invalid format. Use <NAME>_ON or <NAME>_OFF");
         return;
     }
+    if (cmd == "CURTAIN_AUTO" || cmd == "curtain_auto") {
+        clearCurtainManualOverride();
+        Serial.println("Curtain → AUTO mode (cleared override)");
+        return;
+    }
 
     name.toLowerCase();
 
@@ -84,9 +89,10 @@ void handleSerialCommand() {
     }
     else if (name == "curtain") {
         if (!device.curtain_status) {
+            setCurtainManualOverride(state);
             device.curtain_target = state;
             device.curtain_status = true;
-            Serial.printf("curtain target = %d, running...\n", state);
+            Serial.printf("curtain target = %d (MANUAL), running...\n", state);
         } else {
             Serial.println("curtain busy, wait until motor finishes");
         }
@@ -110,6 +116,8 @@ static unsigned long lastTimeReconnect = 0;
 static unsigned long lastTimeMQTTPublish = 0;
 
 void loop(){
+    timeInfo.update();   // ← THÊM DÒNG NÀY
+
     if(millis() - lastTimeReconnect >= RECONNECT_INTERVAL){
         lastTimeReconnect = millis();
         reconnectModule();

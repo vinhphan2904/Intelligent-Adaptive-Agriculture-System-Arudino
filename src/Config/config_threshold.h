@@ -9,17 +9,16 @@
 #define CURTAIN_MIN_HOLD      10000UL
 #define WINDOW_RAIN_DURATION  1500UL
 #define WINDOW_DURATION       3000UL
+#define BOOT_DELAY_MS         60000UL   // Đợi 1 phút sau khi boot trước khi auto
 
 // ================= SOIL =================
 // ADC cao = đất khô; ADC thấp = đất ướt
-// Đổi raw khớp thực tế đo
-#define SOIL_DRY_RAW 800       // ADC khô
-#define SOIL_WET_RAW 580       // ADC ướt
+#define SOIL_DRY_RAW 1000      // ADC khô (max lý thuyết)
+#define SOIL_WET_RAW 300       // ADC ướt (min lý thuyết)
 
 // Ngưỡng bơm (% độ ẩm — thấp = khô, cao = ướt)
-#define SOIL_DRY_PERCENT 50.0   // ≤ 50% (khô) → BẬT bơm
-#define SOIL_WET_PERCENT 80.0   // ≥ 80% (ướt) → TẮT bơm
-
+#define SOIL_DRY_PERCENT 40.0   // ≤ 40% (raw ≥ 720) → BẬT bơm
+#define SOIL_WET_PERCENT 60.0  
 // ================= WATER =================
 #define WATER_EMPTY_RAW 100
 #define WATER_FULL_RAW  600
@@ -45,6 +44,7 @@
 // Hysteresis để tránh bật/tắt liên tục
 #define LED_AVG_LUX_LOW   5000.0
 #define LED_AVG_LUX_HIGH  10000.0
+#define DAILY_LIGHT_TARGET_LUX_HOURS 220000.0
 
 // Khung giờ LED hoạt động (5h sáng → 21h tối)
 #define LED_START_HOUR 5

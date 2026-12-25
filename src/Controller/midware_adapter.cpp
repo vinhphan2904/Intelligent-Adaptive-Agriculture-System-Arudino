@@ -64,7 +64,7 @@
 #define MOTOR_3_EN D7
 
 // DEVICES
-#define PUMP_RAIN 2
+#define PUMP_RAIN D8
 #define PUMP_STORAGE 3
 #define FAN 4
 #define LED 5
@@ -104,7 +104,7 @@ std::vector<String> subcribe = {
 #define SSID "Tap Hoa"
 #define password "taphoa2017"
 
-#define MQTT_Server "192.168.1.2"
+#define MQTT_Server "192.168.1.8"
 #define MQTT_Port 1883
 #define MQTT_Client "GreenHouse"
 
@@ -225,6 +225,9 @@ static unsigned long lastTime_window = 0;
 void initHardware(TIMEMODULE &time,DAILY_LIGHT &light) {
 
     Serial.begin(9600);
+
+    pinMode(PUMP_RAIN, OUTPUT);
+    digitalWrite(PUMP_RAIN, LOW); 
 
     time.begin();
     light.reset();
@@ -409,9 +412,13 @@ void applyOutputs(DeviceStatus &status) {
     // PUMP RAIN
     // -------------------------------------------------
 
-    pcf_2.write(
+    // -------------------------------------------------
+    // PUMP RAIN — D8 trực tiếp (KHÔNG qua PCF)
+    // -------------------------------------------------
+
+    digitalWrite(
         PUMP_RAIN,
-        status.pump_rain ? LOW : HIGH
+        status.pump_rain ? HIGH : LOW   // active-LOW (đồng bộ với relay khác)
     );
 
 

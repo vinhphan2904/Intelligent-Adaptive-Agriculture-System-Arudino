@@ -7,8 +7,26 @@
 #include "Modules/mqtt.h"
 
 // =====================================================
-// PUMP RAIN — dùng soil_percent (đã map 0-100%)
-// 0% = khô, 100% = ướt
+// CURTAIN MANUAL OVERRIDE (từ terminal)
+// =====================================================
+static bool curtain_manual_override = false;
+static bool curtain_manual_value = false;
+
+void setCurtainManualOverride(bool value) {
+    curtain_manual_override = true;
+    curtain_manual_value = value;
+}
+
+void clearCurtainManualOverride() {
+    curtain_manual_override = false;
+}
+
+bool hasCurtainManualOverride() {
+    return curtain_manual_override;
+}
+
+// =====================================================
+// PUMP RAIN
 // =====================================================
 void controlPumpRain(const SensorData &sensor,DeviceStatus &device){
     if (!isDevicePowered("pump")) {
@@ -28,19 +46,18 @@ void controlPumpRain(const SensorData &sensor,DeviceStatus &device){
         return;
     }
 
-    // Đảo ngưỡng: % thấp = khô → bật, % cao = ướt → tắt
     bool soilDry;
     if (!device.pump_rain) {
-        soilDry = sensor.soil_percent <= SOIL_DRY_PERCENT;   // ≤ 50% → bật
+        soilDry = sensor.soil_percent <= SOIL_DRY_PERCENT;
     } else {
-        soilDry = sensor.soil_percent < SOIL_WET_PERCENT;    // < 80% → giữ bật
+        soilDry = sensor.soil_percent < SOIL_WET_PERCENT;
     }
 
     device.pump_rain = soilDry;
 }
 
 // =====================================================
-// PUMP STORAGE — ẩn, luôn auto
+// PUMP STORAGE
 // =====================================================
 void controlPumpStorage(const SensorData &sensor,DeviceStatus &device) {
     if (!isfinite(sensor.water_percent)) return;
@@ -116,7 +133,7 @@ void controlMist(const SensorData &sensor,DeviceStatus &device) {
 }
 
 // =====================================================
-// LED — dùng average lux (5h-21h) + hysteresis
+// LED — dùng lux tức thời so với target
 // =====================================================
 void controlLED(const SensorData &sensor,DeviceStatus &device,DAILY_LIGHT &light,TIMEMODULE &time) {
     if (!isDevicePowered("led")) {
@@ -133,43 +150,27 @@ void controlLED(const SensorData &sensor,DeviceStatus &device,DAILY_LIGHT &light
         return;
     }
 
-    // Khung giờ 5-21h
     if (timeInfo.tm_hour < LED_START_HOUR ||
         timeInfo.tm_hour >= LED_STOP_HOUR) {
         device.led = false;
         return;
     }
 
-    // Sensor lỗi → bật LED (an toàn)
     if (!isfinite(sensor.light_lux) || sensor.light_lux < 0) {
-        device.led = true;
         return;
     }
 
-    // Lấy lux trung bình trong ngày
-    double avgLux = light.getAverageLux();
+    double targetLux = DAILY_LIGHT_TARGET_LUX_HOURS / (LED_STOP_HOUR - LED_START_HOUR);
 
-    if (!isfinite(avgLux) || avgLux < 0) {
+    if (sensor.light_lux < targetLux) {
         device.led = true;
-        return;
-    }
-
-    // Hysteresis: 2 ngưỡng
-    if (device.led) {
-        // Đang bật → tắt khi đủ sáng
-        if (avgLux >= LED_AVG_LUX_HIGH) {
-            device.led = false;
-        }
     } else {
-        // Đang tắt → bật khi thiếu sáng
-        if (avgLux < LED_AVG_LUX_LOW) {
-            device.led = true;
-        }
+        device.led = false;
     }
 }
 
 // =====================================================
-// VENTILATION — window_left + window_right
+// VENTILATION
 // =====================================================
 void controlVentilation(const SensorData &sensor,DeviceStatus &device) {
     if (!isDevicePowered("window")) {
@@ -195,8 +196,6 @@ void controlVentilation(const SensorData &sensor,DeviceStatus &device) {
         !isfinite(sensor.humidity_inside) ||
         !isfinite(sensor.humidity_outside)
     ) {
-        device.window_left = false;
-        device.window_right = false;
         return;
     }
 
@@ -209,7 +208,7 @@ void controlVentilation(const SensorData &sensor,DeviceStatus &device) {
 }
 
 // =====================================================
-// RAIN WINDOW — ẩn, luôn auto
+// RAIN WINDOW
 // =====================================================
 void controlRainWindow(const SensorData &sensor,DeviceStatus &device) {
     if (!isfinite(sensor.water_percent)) return;
@@ -220,13 +219,22 @@ void controlRainWindow(const SensorData &sensor,DeviceStatus &device) {
 }
 
 // =====================================================
-// CURTAIN — chỉ dựa vào ánh sáng
+// CURTAIN — có manual override từ terminal
 // =====================================================
 void controlCurtain(
     const SensorData &sensor,
     DeviceStatus &device
 ) {
     if (device.curtain_status) return;
+
+    // Manual override từ terminal → block auto
+    if (curtain_manual_override) {
+        if (device.curtain_target != curtain_manual_value) {
+            device.curtain_target = curtain_manual_value;
+            device.curtain_status = true;
+        }
+        return;
+    }
 
     if (!isfinite(sensor.light_lux) || sensor.light_lux < 0) {
         return;
@@ -254,6 +262,10 @@ void automationController(
     DAILY_LIGHT &light,
     TIMEMODULE &time
 ) {
+    if (millis() < BOOT_DELAY_MS) {
+        return;
+    }
+
     controlPumpStorage(sensor, device);
     controlPumpRain(sensor, device);
     controlFan(sensor, device);

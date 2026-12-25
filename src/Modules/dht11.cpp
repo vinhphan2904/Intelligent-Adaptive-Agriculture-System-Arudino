@@ -39,23 +39,24 @@ bool DHTMODULE::reconnect(){
 }
 
 float DHTMODULE::readTemperature(){
-    if(!this->connected) return -1;
+    if(!this->connected) return NAN;
 
     float temperature = this->dht.readTemperature();
     if(isnan(temperature)){
         this->connected = false;
-        return -1;
+        return NAN;
     }
     return temperature;
 }
 
 float DHTMODULE::readHumidity(){
-    if(!this->connected) return -1;
+    if(!this->connected) return NAN;
+
     float humidity = this->dht.readHumidity();
 
     if(isnan(humidity)){
         this->connected = false;
-        return -1;
+        return NAN;
     }
     return humidity;
 }
